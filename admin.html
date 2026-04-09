@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Panel</title>
+</head>
+<body style="background:#111;color:white;font-family:sans-serif">
+
+<h2>Add Knowledge</h2>
+
+<input id="q" placeholder="Question"><br><br>
+<textarea id="a" placeholder="Answer"></textarea><br><br>
+
+<button onclick="add()">Add</button>
+
+<h2>Knowledge List</h2>
+<div id="list"></div>
+
+<script>
+async function add(){
+    let form = new FormData();
+    form.append("question", document.getElementById("q").value);
+    form.append("answer", document.getElementById("a").value);
+
+    await fetch("/add-knowledge", {method:"POST", body:form});
+    load();
+}
+
+async function load(){
+    let res = await fetch("/get-knowledge");
+    let data = await res.json();
+
+    let html="";
+    data.data.forEach(d=>{
+        html += `<p>${d[1]} → ${d[2]} 
+        <button onclick="del(${d[0]})">Delete</button></p>`;
+    });
+
+    document.getElementById("list").innerHTML = html;
+}
+
+async function del(id){
+    let form = new FormData();
+    form.append("id", id);
+
+    await fetch("/delete-knowledge",{method:"POST", body:form});
+    load();
+}
+
+load();
+</script>
+
+</body>
+</html>

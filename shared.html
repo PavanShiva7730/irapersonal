@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shared Chat - Ira AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.shared-container { max-width: 800px; margin: 0 auto; padding: 24px; }
+.shared-header { text-align: center; padding: 40px 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+.shared-header h1 { font-family: var(--font-d); font-size: 28px; background: linear-gradient(135deg, var(--accent), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+.shared-header p { color: var(--text2); }
+.shared-messages { margin-top: 24px; }
+.back-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; font-family: var(--font-b); font-size: 14px; transition: all 0.2s; }
+.back-btn:hover { background: var(--surface2); }
+</style>
+</head>
+<body>
+<div class="shared-container">
+  <div class="shared-header">
+    <div style="font-family: var(--font-d); font-size: 18px; font-weight: 800; letter-spacing: 0.12em; background: linear-gradient(135deg, var(--accent), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 16px;">IRA AI</div>
+    <h1 id="chatTitle">Shared Conversation</h1>
+    <p>This conversation was shared from Ira AI</p>
+    <a href="/" class="back-btn" style="margin-top: 16px;">
+      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Start your own chat
+    </a>
+  </div>
+  <div id="messages" class="shared-messages"></div>
+</div>
+
+<script>
+const modelFullNames = {
+  'gemini-flash': 'Gemini Flash',
+  'gemini-lite': 'Gemini Lite',
+  'gemini-pro': 'Gemini Pro',
+  'claude': 'Claude Sonnet',
+  'llama': 'Groq Llama',
+  'mistralai/mistral-7b-instruct': 'Mistral 7B',
+  'openai/gpt-3.5-turbo': 'GPT-3.5 Turbo',
+};
+
+async function loadSharedChat() {
+  const token = window.location.pathname.split('/').pop();
+  if (!token) {
+    document.getElementById('messages').innerHTML = '<p style="text-align:center;color:var(--text2)">Invalid share link</p>';
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/shared/${token}`);
+    const data = await res.json();
+    if (data.error) {
+      document.getElementById('messages').innerHTML = `<p style="text-align:center;color:var(--text2)">${data.error}</p>`;
+      return;
+    }
+
+    document.getElementById('chatTitle').textContent = data.title || 'Shared Conversation';
+    const messages = JSON.parse(data.messages);
+    const container = document.getElementById('messages');
+
+    messages.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'message-row ' + (m.role === 'user' ? 'user-row' : 'bot-row');
+      row.style.marginBottom = '16px';
+
+      if (m.role === 'user') {
+        row.innerHTML = `<div class="msg-inner" style="display:flex;justify-content:flex-end"><div class="user-bubble">${escapeHtml(m.text || '').replace(/\n/g, '<br>')}</div></div>`;
+      } else {
+        row.innerHTML = `
+          <div class="msg-inner" style="display:flex;align-items:flex-start;gap:14px">
+            <div class="bot-avatar">IRA</div>
+            <div class="bot-body">
+              <div class="bot-model-tag">${modelFullNames[m.model] || m.model || 'Ira AI'}</div>
+              <div class="bot-content">${parseMarkdown(m.text || '')}</div>
+            </div>
+          </div>
+        `;
+      }
+      container.appendChild(row);
+    });
+
+    // Highlight code blocks
+    container.querySelectorAll('pre code').forEach(block => hljs.highlightElement(block));
+  } catch (err) {
+    document.getElementById('messages').innerHTML = '<p style="text-align:center;color:var(--text2)">Error loading chat</p>';
+  }
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+function parseMarkdown(text) {
+  return text
+    .replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code class="language-$1">$2</code></pre>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+loadSharedChat();
+</script>
+</body>
+</html>
